@@ -1454,6 +1454,7 @@
   "skills_enabled": "Enabled",
   "skills_count": "Count",
   "skills_count_title": "How many copies of this item-granted skill apply",
+  "skills_gem_set_by_source": "The item or passive that grants this skill sets its level and quality",
   "skills_delete_group": "Delete group",
   "skills_delete_group_title": "Delete this socket group. Shortcut: select it in the list and press Delete.",
   "skills_delete_group_blocked": "This group comes with an item or a mechanic and cannot be deleted; change the item instead",

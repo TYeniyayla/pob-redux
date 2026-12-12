@@ -388,6 +388,11 @@ function gemUtil.grantedBy(group)
 	return { kind = kind, item = opt(itemName), node = opt(nodeName), slot = opt(group.slot), source = src, sources = sources }
 end
 
+-- PoB's SkillsTab isGeneratedSourceGem: the source rewrites this gem's level and quality on every calc.
+function gemUtil.isGenerated(group, index)
+	return index == 1 and (group.source or group.sourceItem or group.sourceNode) ~= nil
+end
+
 function gemUtil.sourceOf(src)
 	src = tostring(src or "")
 	local id, name = src:match("^Item:(%d+):(.+)$")
@@ -5322,6 +5327,12 @@ M.set_gem = function(p)
 	local group = requireGroup(p.groupIndex)
 	local gem = group.gemList[tonumber(p.gemIndex)]
 	if not gem then error("unknown gem index", 0) end
+	if (p.level ~= nil or p.quality ~= nil) and gemUtil.isGenerated(group, tonumber(p.gemIndex)) then
+		local by = gemUtil.grantedBy(group)
+		local from = by ~= null and (by.item ~= null and by.item or by.node ~= null and by.node) or "its source"
+		error(string.format("%s comes from %s, which sets its level and quality.",
+			(gem.nameSpec or "") ~= "" and gem.nameSpec or "This skill", from), 0)
+	end
 	local was = copyTable(gem, true)
 	if p.level ~= nil then gem.level = tonumber(p.level) end
 	if p.quality ~= nil then gem.quality = tonumber(p.quality) end
@@ -14285,9 +14296,9 @@ M.set_gem_levels = function(p)
 	local cap = IS_POE2 and gearUtil.maxGemLevelFor(level) or nil
 	local changed = array({})
 	for gi, group in ipairs(build.skillsTab.socketGroupList) do
-		for _, gem in ipairs(group.gemList) do
+		for gemIndex, gem in ipairs(group.gemList) do
 			local gd = gem.gemData
-			if gd and gd.grantedEffect and (not IS_POE2 or not gd.grantedEffect.support) then
+			if gd and gd.grantedEffect and (not IS_POE2 or not gd.grantedEffect.support) and not gemUtil.isGenerated(group, gemIndex) then
 				local want
 				if IS_POE2 then
 					want = math.min(cap, gd.naturalMaxLevel or 20)

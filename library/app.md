@@ -352,7 +352,8 @@ one lists the items, passives and skills that grant it, in place of the gem tabl
 takes no gems and cannot be deleted. A weapon's default attack (Mace Strike, Bow Shot) carries the
 granted mark, and selecting it names the weapon. The right side edits the selected group: label,
 Full DPS and Enabled checkboxes, the skill's options (skill part, stages, minion, minion skill), and
-the gem table, with each gem's icon. For Raise Spectre (and Companion in PoE2) the **Minion**
+the gem table, with each gem's icon. In a group an item or a passive grants, the skill's own level and quality
+boxes are locked: the source sets them, and an item passes its quality to the skill it grants. For Raise Spectre (and Companion in PoE2) the **Minion**
 row has **Manage spectres…** (or **Manage beasts…**), which opens the build's library: add monsters
 from the left list, remove them from the right, then **Save**. A gem can only use a monster that is
 in the library. The gem adder

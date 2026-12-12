@@ -742,6 +742,7 @@
             {#each sel.gems as gem (gem.index)}
               {@const w = worth.get(gem.index)}
               {@const gicon = gemArt(gem)}
+              {@const fromSource = gem.index === 1 && sel.grantedBy != null}
               <div class="gem" class:disabled={!gem.enabled} {@attach onContextMenu((e) => gemMenu(e, sel.index, gem.index))}>
                 <span class="ops">
                   <button class="mini" disabled={gem.index <= 1} onclick={() => build.run(() => engine.moveGem(sel.index, gem.index, gem.index - 1))}>▲</button>
@@ -760,8 +761,8 @@
                   {#if gem.errMsg}<span class="err small">{gemErrorText(gem.errMsg)}</span>{/if}
                 </span>
                 <span class="worth num r" style:color={w == null || w === 0 ? "var(--fg-3)" : w > 0 ? "var(--ok)" : "var(--bad)"}>{w === 0 ? "0" : fmtDps(w)}</span>
-                <input class="input sm num r" type="number" min="1" max={gem.maxLevel + 10} value={gem.level ?? 1} onchange={(e) => patchGem(sel.index, gem.index, { level: Number((e.target as HTMLInputElement).value) })} />
-                <input class="input sm num r" type="number" min="0" max="30" value={gem.quality ?? 0} onchange={(e) => patchGem(sel.index, gem.index, { quality: Number((e.target as HTMLInputElement).value) })} />
+                <input class="input sm num r" type="number" min="1" max={gem.maxLevel + 10} value={gem.level ?? 1} disabled={fromSource} title={fromSource ? m.skills_gem_set_by_source() : undefined} onchange={(e) => patchGem(sel.index, gem.index, { level: Number((e.target as HTMLInputElement).value) })} />
+                <input class="input sm num r" type="number" min="0" max="30" value={gem.quality ?? 0} disabled={fromSource} title={fromSource ? m.skills_gem_set_by_source() : undefined} onchange={(e) => patchGem(sel.index, gem.index, { quality: Number((e.target as HTMLInputElement).value) })} />
                 {#if gem.countable}
                   <input
                     class="input sm num r"
@@ -1239,6 +1240,11 @@
   }
   .gem.disabled .gemname {
     opacity: 0.45;
+  }
+  .gem .input:disabled {
+    border-color: transparent;
+    background: transparent;
+    color: var(--fg-2);
   }
   .gemname {
     display: flex;
