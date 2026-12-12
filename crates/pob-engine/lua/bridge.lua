@@ -1787,13 +1787,18 @@ M.select_class = function(p)
 	if p.classId ~= nil and not (newClass and build.spec.tree.classes[newClass]) then
 		error(string.format("No class %s; list_classes gives the ids.", tostring(p.classId)), 0)
 	end
-	if p.strict and not p.resetTree and newClass and newClass ~= build.spec.curClassId and build.spec.tree.classes[newClass]
-		and not build.spec:IsClassConnected(newClass) and before > 1 then
-		error(string.format("%s starts away from the allocated tree, so the allocated nodes it cannot reach would be dropped. Pass reset_tree to do it anyway; nodesDropped then says how many went.",
+	local apart = newClass and newClass ~= build.spec.curClassId and before > 1 and not build.spec:IsClassConnected(newClass)
+	if p.strict and not p.resetTree and not p.connectPath and apart then
+		error(string.format("%s starts away from the allocated tree, so the allocated nodes it cannot reach would be dropped. Pass connect_path to allocate a path to its start first, or reset_tree to drop them; nodesDropped then says how many went.",
 			build.spec.tree.classes[newClass].name or tostring(newClass)), 0)
 	end
 	local snapshot = build:SaveDB("snapshot")
+	local connected
 	local ok, err = pcall(function()
+		if apart and p.connectPath then
+			if not build.spec:ConnectToClass(newClass) then error("no path connects the tree to that class", 0) end
+			connected = allocated() - before
+		end
 		if p.classId ~= nil and tonumber(p.classId) ~= build.spec.curClassId then
 			build.spec:SelectClass(tonumber(p.classId))
 		end
@@ -1811,8 +1816,28 @@ M.select_class = function(p)
 	build.spec:AddUndoState()
 	refresh()
 	local info = M.get_build()
-	if p.strict then info.nodesDropped = math.max(0, before - allocated()) end
+	if p.strict then info.nodesDropped = math.max(0, before + (connected or 0) - allocated()) end
+	info.nodesConnected = opt(connected)
 	return info
+end
+
+-- PoB's ConnectToClass allocates the path it finds, so it is measured on a copy of the tree.
+M.class_change_check = function(p)
+	ensureBuild()
+	local spec = build.spec
+	local classId = tonumber(p and p.classId)
+	if not (classId and spec.tree.classes[classId]) then
+		error(string.format("No class %s; list_classes gives the ids.", tostring(p and p.classId)), 0)
+	end
+	local used, ascUsed = spec:CountAllocNodes()
+	local out = { classId = classId, used = used, ascUsed = ascUsed, connected = true, pathNodes = 0 }
+	if classId == spec.curClassId or used == 0 or spec:IsClassConnected(classId) then return out end
+	out.connected = false
+	local probe = new("PassiveSpec"):PassiveSpec(build, spec.treeVersion)
+	probe.jewels = copyTable(spec.jewels)
+	probe:RestoreUndoState(spec:CreateUndoState())
+	out.pathNodes = probe:ConnectToClass(classId) and (probe:CountAllocNodes() - used) or null
+	return out
 end
 
 -- ---------------------------------------------------------------------------

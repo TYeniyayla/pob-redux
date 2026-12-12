@@ -253,12 +253,15 @@ changes a page. The sidebar stays on the left unless the page holds the whole si
 ### Overview
 
 The top section shows the ascendancy's art behind the character name, the level and class line
-(click it to change ascendancy), the main skill with its gem icon (hover for the gem tooltip, click to open it in Skills),
+(click it to change class or ascendancy), the main skill with its gem icon (hover for the gem tooltip, click to open it in Skills),
 headline DPS and effective HP. Under them, four short lists: speed, crit chance, crit multiplier and hit
 chance; life, energy shield, mana, spirit (PoE2), and Rage (current / maximum), Darkness or Runic Ward when the build has them;
 fire, cold, lightning and chaos resistance; armour, evasion, life regen, energy shield regen and mana regen (armour,
 evasion and ES regen only when above 0). When the main skill is a minion skill, the headline DPS falls back to the
-minion's DPS and the first list shows the minion's speed, crit and hit chance. **Choose stats** at the top right
+minion's DPS and the first list shows the minion's speed, crit and hit chance. The class line's dialog has a
+**Class** dropdown that changes the base class of the open build: a class that shares the start, or whose start the
+tree already reaches, keeps every passive; one that starts elsewhere shows two choices, connect a path to its start
+(it names the extra points) or reset the tree. A class change always refunds the ascendancy points. **Choose stats** at the top right
 edits the four lists: remove a stat with its x, drag it by its name to reorder or move it to another
 list (Alt+arrow keys with the name focused), **Add stat** picks from PoB's sidebar stats that this build has (at most six
 per list), **Reset** returns a list to the default, and **Done** ends editing. A picked stat shows even at 0. The choice
@@ -284,7 +287,7 @@ app remembers which are collapsed. To move a panel, drag its header, or focus th
   tree (green to add, red to remove; in PoE1 a mastery's tooltip and effect picker show the effect the
   compared tree takes); in PoE2, **Allocate into** All, I or II for weapon sets; the
   ascendancy button (shows the current ascendancy, or "Choose ascendancy"; click it to change
-  ascendancy, the same dialog as on Overview, and the tree then centres on the new ring); the
+  class or ascendancy, the same dialog as on Overview, and the tree then centres on the new ring); the
   level box with **auto**; points used; the search box (Enter jumps); three view icons: centre on the
   class start (h), centre on the ascendancy ring (a; greyed out until an ascendancy is chosen) and
   **Fit** (f); **Undo**, **Redo**; the tree link menu (**Import link** for a pathofexile.com tree URL,

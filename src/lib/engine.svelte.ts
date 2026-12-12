@@ -1155,6 +1155,14 @@ export interface ClassInfo {
   int: number | null;
 }
 
+export interface ClassChangeCheck {
+  classId: number;
+  used: number;
+  ascUsed: number;
+  connected: boolean;
+  pathNodes: number | null;
+}
+
 export interface GemInfo {
   index: number;
   nameSpec: string | null;
@@ -2445,8 +2453,9 @@ export const engine = {
   setLevelAuto: (auto: boolean) => call<BuildInfo>("set_level_auto", { auto }),
   listClasses: (version?: string) =>
     call<{ classes: ClassInfo[]; secondaryAscendancies: { id: number; name: string }[] }>("list_classes", version ? { version } : undefined),
-  selectClass: (classId?: number, ascendClassId?: number, secondaryAscendClassId?: number) =>
-    call<BuildInfo>("select_class", { classId, ascendClassId, secondaryAscendClassId }),
+  selectClass: (classId?: number, ascendClassId?: number, secondaryAscendClassId?: number, connectPath?: boolean) =>
+    call<BuildInfo>("select_class", { classId, ascendClassId, secondaryAscendClassId, connectPath }),
+  classChangeCheck: (classId: number) => call<ClassChangeCheck>("class_change_check", { classId }),
   getTreeState: () => call<TreeState>("get_tree_state"),
   allocNode: (id: number) => call<TreeState>("alloc_node", { id }),
   deallocNode: (id: number) => call<TreeState>("dealloc_node", { id }),

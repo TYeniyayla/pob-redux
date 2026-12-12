@@ -740,18 +740,33 @@
   "char_ascendancy": "Ascendancy",
   "char_apply": "Apply",
   "char_new_title": "New build",
-  "char_asc_title": "Change ascendancy",
+  "char_asc_title": "Class and ascendancy",
   "char_start": "Start",
   "char_choose_class": "Choose a class",
   "char_choose_class_hint": "Select a starting class to view its ascendancies.",
   "char_base_class": "Base class",
   "char_preview": "{version} preview",
-  "ov_asc_title": "Change ascendancy. The points in the current one are refunded.",
+  "ov_asc_title": "Change class or ascendancy",
   "char_refund": [
     {
       "declarations": ["input count", "input name", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": { "countPlural=one": "The {count} point in {name} is refunded.", "countPlural=*": "The {count} points in {name} are refunded." }
+    }
+  ],
+  "char_class_apart": "{name} starts in another part of the tree.",
+  "char_connect_path": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": { "countPlural=one": "Connect a path to its start: {count} more point", "countPlural=*": "Connect a path to its start: {count} more points" }
+    }
+  ],
+  "char_reset_tree": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": { "countPlural=one": "Reset the tree: {count} point refunded", "countPlural=*": "Reset the tree: {count} points refunded" }
     }
   ],
   "view_builds": "Builds",

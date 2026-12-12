@@ -417,8 +417,8 @@ class BuildStore {
     return this.run(() => engine.setBuildName(name));
   }
 
-  selectClass(classId?: number, ascendClassId?: number, secondaryAscendClassId?: number) {
-    return this.run(() => engine.selectClass(classId, ascendClassId, secondaryAscendClassId));
+  selectClass(classId?: number, ascendClassId?: number, secondaryAscendClassId?: number, connectPath?: boolean) {
+    return this.run(() => engine.selectClass(classId, ascendClassId, secondaryAscendClassId, connectPath));
   }
 
   /** Pick an ascendancy and show its ring, so the points can be spent right away. */
