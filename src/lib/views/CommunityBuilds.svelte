@@ -27,6 +27,9 @@
   import Spinner from "$lib/components/Spinner.svelte";
   import { scrollHint } from "$lib/scroll-hint";
   import { m } from "$lib/paraglide/messages";
+  import { pluginList } from "$lib/view-registry";
+  import { plugins } from "$lib/state/plugins.svelte";
+  import { sourceAttribution } from "$lib/build-source";
   import { gameLocale } from "$lib/state/game-locale.svelte";
   import { formatDate, formatNumber } from "$lib/i18n/format";
 
@@ -75,6 +78,12 @@
   let title = $state("");
   let tags = $state<string[]>([]);
   let notes = $state("");
+  let rights = $state(false);
+  let sourceId = $state("");
+  const sources = $derived(pluginList().filter((p) => plugins.on(p.id) && p.games.includes(game.current)).flatMap((p) =>
+    (p.communitySources ?? []).filter((s) => !s.game || s.game === game.current).map((s) => ({ ...s, key: `${p.id}:${s.id}` }))));
+  const activeSource = $derived(sources.find((s) => s.key === sourceId));
+  $effect(() => { if (sourceId && !activeSource) sourceId = ""; });
   let reporting = $state(false);
   let reason = $state("");
   let expanded = $state<Partial<Record<FacetKey, boolean>>>({});
@@ -454,12 +463,14 @@
   }
 
   function startShare() {
+    sourceId = "";
     panel = "share";
     error = null;
     duplicate = null;
     title = build.info?.name ?? "";
     tags = [];
-    notes = "";
+    notes = build.provenance ? sourceAttribution(build.provenance) : "";
+    rights = false;
   }
 
   function startEdit() {
@@ -477,6 +488,7 @@
   }
 
   async function publish() {
+    if (build.provenance && !rights) return;
     if (!(await signedInOrAsk())) return;
     duplicate = null;
     await run("publish", async () => {
@@ -615,6 +627,10 @@
       <span class="label">{m.community_notes()}</span>
       <textarea class="textarea" rows="6" maxlength="2000" placeholder={m.community_notes_placeholder()} bind:value={notes} disabled={busy}></textarea>
     </label>
+    {#if mode === "share" && build.provenance}
+      <p class="dim small">{m.source_attribution()}: {sourceAttribution(build.provenance)}</p>
+      <label class="field"><span><input type="checkbox" bind:checked={rights} disabled={busy} /> {m.source_rights()}</span></label>
+    {/if}
     {#if error}
       <div class="err">
         <span>{error}</span>
@@ -623,7 +639,7 @@
     {/if}
     <div class="dacts">
       {#if mode === "share"}
-        <button class="btn primary" onclick={publish} disabled={busy || ggg.signingIn || build.busy > 0 || title.trim().length < 3}>
+        <button class="btn primary" onclick={publish} disabled={busy || (!!build.provenance && !rights) || ggg.signingIn || build.busy > 0 || title.trim().length < 3}>
           {#if pending !== "publish"}<Icon name="paper-plane" size={13} />{/if}{@render busyLabel("publish", m.community_publish(), m.community_publishing())}
         </button>
       {:else}
@@ -637,6 +653,14 @@
 {/snippet}
 
 <div class="hcell hmain">
+  {#if sources.length}
+    <div class="source-tabs" role="group" aria-label={m.builds_source()}>
+      {#if activeSource}<GameSwitch />{/if}
+      <button class="btn sm ghost" class:on={!activeSource} onclick={() => sourceId = ""}>PoB Redux</button>
+      {#each sources as s (s.key)}<button class="btn sm ghost" class:on={sourceId === s.key} onclick={() => sourceId = s.key}>{s.label()}</button>{/each}
+    </div>
+  {/if}
+  {#if !activeSource}
   <span class="hinted search">
     <span class="sicon"><Icon name="magnifying-glass" size={13} /></span>
     <input
@@ -676,6 +700,7 @@
       </div>
     {/if}
   </span>
+  {/if}
 </div>
 <div class="hcell hside">
   <button class="btn primary" onclick={startShare} disabled={!build.info} title={build.info ? m.community_share_hint() : m.community_share_needs_build()}>
@@ -683,6 +708,19 @@
   </button>
 </div>
 
+{#if activeSource}
+  <div class="external-source">
+    {#key activeSource.key}
+      {#await activeSource.component()}
+        <Spinner />
+      {:then module}
+        <module.default source={activeSource.id} />
+      {:catch}
+        <p role="alert">{m.source_unavailable()}</p>
+      {/await}
+    {/key}
+  </div>
+{:else}
 <nav class="rail scroll-hint" aria-label={m.builds_community()} {@attach scrollHint}>
   <div class="rsec"><GameSwitch /></div>
   <section class="rsec" aria-label={m.builds_community()}>
@@ -1044,8 +1082,12 @@
   {/if}
   {#if flash}<div class="flash">{flash}</div>{/if}
 </aside>
+{/if}
 
 <style>
+  .external-source { grid-column: 1 / -1; min-height: 0; overflow: auto; }
+  .source-tabs { display: flex; align-items: center; overflow-x: auto; min-width: 0; max-width: 100%; }
+  .source-tabs .on { color: var(--accent); }
   .hcell {
     display: flex;
     align-items: center;

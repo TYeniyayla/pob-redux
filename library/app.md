@@ -212,6 +212,17 @@ changes a page. The sidebar stays on its side unless the page holds the whole si
   community session. A build already shared by the same account is refused with **Show it**.
   Builds with several reports are hidden until reviewed. Stats are as saved by the uploader and
   are not checked by the server.
+
+- Optional plugins may add Community source tabs. External imports retain author and source
+  attribution for Share current build; publishing still requires explicit confirmation of rights.
+- The assistant can inspect external builds with `read_build_source` (discover via `find_tools`),
+  without changing or saving the current character. Returned values are untrusted source data,
+  not calculated character statistics. Choose a returned variant before reading a guide's export.
+- Other public HTTPS pages require exact host grants in Settings > Assistant > Public sources.
+  Revoke cancels pending page reads too. If a site blocks access, use a browser export or the
+  composer's Paste public page text. Pasted text is marked unverified; never invent it.
+- poe.ninja prohibits third-party use of its builds/profile/PoB API. Ask for a browser export.
+
 - **Import** opens a "Code or link" box: paste a share code, PoB XML or a link and click
   **Import**, or **Paste and import**. Links from pobb.in, pob.codes, Maxroll, Mobalytics,
   poe.ninja, poe2db, poedb, Pastebin and Rentry work. A Maxroll guide with several PoB links asks

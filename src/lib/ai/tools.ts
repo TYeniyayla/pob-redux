@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { jsonSchema, tool, type ToolSet } from "ai";
 
 import { ALLOWED, CORE } from "$lib/ai/allowed";
+import { sourceMessage } from "$lib/source-context";
 
 export { ALLOWED, CORE };
 
@@ -90,5 +91,8 @@ export function findTools(defs: ToolDef[], query: string, limit = 8): ToolDef[] 
 }
 
 export function callTool(name: string, args: unknown): Promise<unknown> {
-  return invoke("ai_call_tool", { name, args: args ?? {} });
+  return invoke("ai_call_tool", { name, args: args ?? {} }).catch((e) => {
+    if (name === "read_build_source") throw new Error(sourceMessage(e));
+    throw e;
+  });
 }

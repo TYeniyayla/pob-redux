@@ -12,7 +12,7 @@ use crate::downloads::{self, Job};
 use crate::game::Game;
 use crate::tools::{ToolDef, ToolError};
 
-static PLUGINS: &[&dyn api::Plugin] = &[&pobredux_plugin_atlas::PLUGIN, &pobredux_plugin_loot_filter::PLUGIN];
+static PLUGINS: &[&dyn api::Plugin] = &[&pobredux_plugin_atlas::PLUGIN, &pobredux_plugin_loot_filter::PLUGIN, &pobredux_plugin_external_builds::PLUGIN];
 
 static CONFIG: OnceLock<PathBuf> = OnceLock::new();
 static ENABLED: RwLock<Vec<String>> = RwLock::new(Vec::new());
@@ -359,6 +359,9 @@ struct PluginHost {
 }
 
 impl api::Host for PluginHost {
+    fn fetch_public_text(&self, url: &str, max_bytes: usize) -> Result<String, String> {
+        tauri::async_runtime::block_on(crate::source_net::fetch(url, max_bytes)).map(|(_, body)| body)
+    }
     fn game(&self) -> api::Game {
         api_game(self.app.state::<crate::AppState>().game())
     }

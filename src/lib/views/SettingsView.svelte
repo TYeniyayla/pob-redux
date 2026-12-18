@@ -23,6 +23,7 @@
   import { DEFAULT_OVERLAY_HOTKEYS, overlays } from "$lib/state/overlays.svelte";
   import { chat } from "$lib/state/chat.svelte";
   import AssistantSettings from "$lib/components/AssistantSettings.svelte";
+  import SourceSettings from "$lib/components/SourceSettings.svelte";
   import SettingsImportDialog from "$lib/components/SettingsImportDialog.svelte";
   import { collectSettings, parseSettingsFile, type SettingsFile } from "$lib/settings-file";
   import HotkeyInput from "$lib/components/HotkeyInput.svelte";
@@ -1081,6 +1082,7 @@
       {:else if active === "assistant"}
         {@render head(m.settings_assistant(), m.settings_assistant_desc(), chat.current?.label ?? "", assistantTone)}
         <AssistantSettings />
+        <SourceSettings />
         <h2 class="label ghead">{m.assistant_changes()}</h2>
         <div class="rows">
           <label class="opt">

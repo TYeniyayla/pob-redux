@@ -7,6 +7,7 @@
   import ModelPicker from "$lib/components/ModelPicker.svelte";
   import TraitsPicker from "$lib/components/TraitsPicker.svelte";
   import ChangesPicker from "$lib/components/ChangesPicker.svelte";
+  import SourceContext from "$lib/components/SourceContext.svelte";
   import ContextMeter from "$lib/components/ContextMeter.svelte";
   import WorkingTimer from "$lib/components/WorkingTimer.svelte";
   import Markdown from "$lib/components/Markdown.svelte";
@@ -598,6 +599,7 @@
             {/if}
           </div>
         {/if}
+        <SourceContext />
         <textarea
           bind:this={box}
           class="ta"

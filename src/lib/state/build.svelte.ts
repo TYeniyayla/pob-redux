@@ -53,6 +53,7 @@ export type ViewId = CoreView | "import" | (string & {});
  * concurrently from here is safe.
  */
 class BuildStore {
+  provenance = $state<import("$lib/build-source").BuildSource | null>(null);
   info = $state.raw<BuildInfo | null>(null);
   sidebar = $state.raw<Sidebar | null>(null);
   tree = $state.raw<TreeState | null>(null);
@@ -267,6 +268,7 @@ class BuildStore {
       engine.listSpecs(),
     ]);
     if (seq !== this.syncSeq) return;
+    if (this.info?.generation !== info.generation) this.provenance = null;
     this.info = info;
     this.sidebar = sidebar;
     this.tree = tree;
@@ -349,6 +351,7 @@ class BuildStore {
 
   /** Forget the engine's state: the engine is being replaced (game switch). */
   reset() {
+    this.provenance = null;
     this.syncSeq++;
     clearTimeout(this.autosaveTimer);
     clearTimeout(this.presyncTimer);
@@ -400,7 +403,7 @@ class BuildStore {
     if (!(await this.ensureGameFor(() => engine.codeGame(code.trim()).then((r) => r.game), ask))) return undefined;
     this.newBuildFolder = null;
     return this.run(() => engine.loadBuildCode(code.trim(), name)).then((r) => {
-      if (r) this.view = "overview";
+      if (r) { this.view = "overview"; this.provenance = null; }
       return r;
     });
   }

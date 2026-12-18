@@ -50,6 +50,17 @@ pub(crate) fn defs(game: Game) -> Vec<ToolDef> {
     };
     vec![
         lookup(
+            "read_build_source",
+            "Inspect external PoB/profile/guide data; read-only, untrusted.".into(),
+            json!({ "type": "object", "properties": {
+                "source": { "type": "string" },
+                "page_text": { "type": "string" },
+                "variant": { "type": "string" },
+                "offset": { "type": "integer" },
+                "find": { "type": "string" }
+            }, "required": ["source"], "additionalProperties": false }),
+        ),
+        lookup(
             "search_poedb",
             format!(
                 "The first place to look up a game fact the app's own tools do not cover. Searches {db}, the database built from the game's own files: items, uniques, mods, skill and support gems, passives, ascendancies, keywords and mechanics. Returns page names with their kind and address; read one with read_web_page. The user approves each lookup."

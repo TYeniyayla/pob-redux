@@ -34,6 +34,10 @@ pub trait Host: Send + Sync {
     fn download(&self, url: &str, dest: &Path, bytes: u64, sha256: &str) -> Result<(), String>;
     /// GETs `url` and returns the body, refusing an error status or a body over `max_bytes`.
     fn fetch(&self, url: &str, max_bytes: u64) -> Result<Vec<u8>, String>;
+    /// Public HTTPS text only, pinned public DNS, no proxies, cookies or redirects; capped at 4 MiB and 20 seconds.
+    fn fetch_public_text(&self, _url: &str, _max_bytes: usize) -> Result<String, String> {
+        Err("Public source fetching is unavailable".into())
+    }
     fn write_atomic(&self, path: &Path, bytes: &[u8]) -> Result<(), String>;
     /// Sends `<plugin id>:<event>` to every window.
     fn emit(&self, event: &str, payload: Value);

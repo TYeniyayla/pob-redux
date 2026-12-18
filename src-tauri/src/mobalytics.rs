@@ -3,20 +3,15 @@
 //! browser; the API answers unauthenticated requests, so the files are taken
 //! straight from it here and the zip never enters the picture. PoE1 pages
 //! have no Build Planner files, only the author's PoB code.
-//!
-//! Cloudflare fronts the API and rejects clients whose TLS handshake does not
-//! match the browser their User-Agent claims to be. The app's own honest UA
-//! passes; a spoofed browser UA does not.
 
 use crate::game::Game;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-const UA: &str = "pob-redux/0.1 Path of Building";
-
 const BY_SLUG: &str = "query PobReduxDocumentBySlug($input: Poe2UserGeneratedDocumentInputBySlug!) { poe2 { documents { userGeneratedDocumentBySlug(input: $input) { error errorMessage data { id data { pobCode buildVariants { values { id } } } } } } } }";
 const BY_SLUG_POE1: &str = "query PobReduxDocumentBySlug($input: PoeUserGeneratedDocumentInputBySlug!) { poe { documents { userGeneratedDocumentBySlug(input: $input) { error errorMessage data { id data { pobCode } } } } } }";
 const EXPORT: &str = "query Poe2UgDocumentWidgetBuildPlannerExportQuery($input: Poe2UserGeneratedDocumentInputById!, $variantId: String!) { poe2 { documents { userGeneratedDocumentById(input: $input) { error errorMessage data { exportToGame(variantId: $variantId) } } } } }";
+const MAX_VARIANTS: usize = 40;
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -68,23 +63,10 @@ struct Envelope {
     errors: Option<Vec<Value>>,
 }
 
-async fn query(client: &reqwest::Client, game: Game, slug: &str, op: &str, query: &str, variables: Value) -> Result<Value, String> {
+async fn query(game: Game, op: &str, query: &str, variables: Value) -> Result<Value, String> {
     let section = section(game);
-    let resp = client
-        .post(format!("https://mobalytics.gg/api/{section}/v1/graphql/query"))
-        .header("accept", "application/json")
-        .header("origin", "https://mobalytics.gg")
-        .header("referer", format!("https://mobalytics.gg/{section}/builds/{slug}"))
-        .header("content-type", "application/json")
-        .body(json!({ "operationName": op, "variables": variables, "query": query }).to_string())
-        .send()
-        .await
-        .map_err(|e| format!("Mobalytics: {e}"))?;
-    let status = resp.status();
-    let text = resp.text().await.map_err(|e| format!("Mobalytics: {e}"))?;
-    if !status.is_success() {
-        return Err(format!("Mobalytics returned HTTP {status}"));
-    }
+    let text = crate::source_net::post_json(&format!("https://mobalytics.gg/api/{section}/v1/graphql/query"),
+        json!({ "operationName": op, "variables": variables, "query": query }), 2 << 20).await?;
     let env: Envelope = serde_json::from_str(&text).map_err(|_| "Mobalytics returned something other than JSON".to_string())?;
     if let Some(errs) = env.errors.filter(|e| !e.is_empty()) {
         let msg = errs[0].get("message").and_then(Value::as_str).unwrap_or("unknown error");
@@ -101,19 +83,21 @@ fn doc_error(node: &Value) -> Option<String> {
 
 /// Resolve a build page to its PoB code and one Build Planner file per variant.
 pub async fn resolve(url: &str) -> Result<Resolved, String> {
+    resolve_inner(url, None, false).await
+}
+
+pub(crate) async fn inspect(url: &str, variant: Option<&str>) -> Result<Resolved, String> {
+    resolve_inner(url, variant, true).await
+}
+
+async fn resolve_inner(url: &str, selected: Option<&str>, inspect: bool) -> Result<Resolved, String> {
     let (game, slug) = build_slug(url).ok_or_else(|| "Not a Mobalytics build link (expected mobalytics.gg/poe-2/builds/<name> or mobalytics.gg/poe/builds/<name>)".to_string())?;
     let page = format!("https://mobalytics.gg/{}/builds/{slug}", section(game));
-    let client = reqwest::Client::builder()
-        .user_agent(UA)
-        .timeout(std::time::Duration::from_secs(20))
-        .build()
-        .map_err(|e| e.to_string())?;
-
     let (by_slug, root) = match game {
         Game::Poe1 => (BY_SLUG_POE1, "poe"),
         Game::Poe2 => (BY_SLUG, "poe2"),
     };
-    let data = query(&client, game, &slug, "PobReduxDocumentBySlug", by_slug, json!({ "input": { "slug": slug, "type": "builds" } })).await?;
+    let data = query(game, "PobReduxDocumentBySlug", by_slug, json!({ "input": { "slug": slug, "type": "builds" } })).await?;
     let doc = &data[root]["documents"]["userGeneratedDocumentBySlug"];
     if let Some(e) = doc_error(doc) {
         return Err(if e.starts_with("NOT_FOUND") { format!("Mobalytics has no build at {page}") } else { format!("Mobalytics: {e}") });
@@ -124,14 +108,23 @@ pub async fn resolve(url: &str) -> Result<Resolved, String> {
         let pob_code = pob_code.ok_or_else(|| format!("The Mobalytics build at {page} has no Path of Building code"))?;
         return Ok(Resolved { slug, url: page, pob_code: Some(pob_code), variants: Vec::new() });
     }
-    let variant_ids: Vec<String> = doc["data"]["data"]["buildVariants"]["values"]
-        .as_array()
-        .map(|v| v.iter().filter_map(|x| x["id"].as_str().map(str::to_string)).collect())
-        .unwrap_or_default();
+    let mut variant_ids = Vec::new();
+    for value in doc["data"]["data"]["buildVariants"]["values"].as_array().into_iter().flatten() {
+        let Some(id) = value["id"].as_str().filter(|id| !id.is_empty() && id.len() <= 128) else { continue };
+        if !variant_ids.iter().any(|existing| existing == id) { variant_ids.push(id.to_string()); }
+        if variant_ids.len() > MAX_VARIANTS { return Err("source_too_many_variants".into()); }
+    }
 
     let mut variants = Vec::with_capacity(variant_ids.len());
-    for vid in variant_ids {
-        let data = query(&client, game, &slug, "Poe2UgDocumentWidgetBuildPlannerExportQuery", EXPORT, json!({ "input": { "id": id }, "variantId": vid })).await?;
+    if let Some(selected) = selected {
+        if !variant_ids.iter().any(|id| id == selected) { return Err("source_unknown_variant".into()); }
+    }
+    for (index, vid) in variant_ids.into_iter().enumerate() {
+        if inspect && selected != Some(vid.as_str()) {
+            variants.push(Variant { id: vid, name: format!("Variant {}", index + 1), json: String::new(), passives: 0, skills: 0 });
+            continue;
+        }
+        let data = query(game, "Poe2UgDocumentWidgetBuildPlannerExportQuery", EXPORT, json!({ "input": { "id": id }, "variantId": vid })).await?;
         let node = &data["poe2"]["documents"]["userGeneratedDocumentById"];
         if let Some(e) = doc_error(node) {
             log::warn!("mobalytics: variant {vid} of {slug}: {e}");

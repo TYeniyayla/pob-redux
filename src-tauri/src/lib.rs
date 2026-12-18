@@ -19,6 +19,8 @@ mod agent;
 mod browser;
 mod decide;
 mod sites;
+mod source_net;
+mod source_reader;
 mod mobalytics;
 mod maxroll;
 mod character;
@@ -1584,6 +1586,7 @@ pub fn run() {
                 session,
             });
             plugins::init(app.handle());
+            source_reader::init(app.handle());
             downloads::start(app.handle(), game, pob_root);
             watch_links(app.handle());
             #[cfg(desktop)]
@@ -1658,6 +1661,9 @@ pub fn run() {
             write_text_file,
             trash_planner_files,
             fetch_build_code,
+            source_reader::source_hosts,
+            source_reader::source_host_set,
+            source_reader::source_read,
             mobalytics_resolve,
             maxroll_resolve,
             economy::economy_prices,

@@ -22,6 +22,7 @@ tauri-build = { version = "2", features = [] }
 pob-engine = { path = "../crates/pob-engine", default-features = false }
 pobredux-plugin-api = { path = "../crates/pobredux-plugin-api" }
 pobredux-plugin-atlas = { path = "../plugins/atlas/native" }
+pobredux-plugin-external-builds = { path = "../plugins/external-builds/native" }
 pobredux-plugin-loot-filter = { path = "../plugins/loot-filter/native" }
 mimalloc.workspace = true
 libmimalloc-sys = "0.1"
@@ -40,6 +41,8 @@ rmcp = { version = "3.2", default-features = false, features = ["server", "trans
 axum = "0.8"
 getrandom = "0.4"
 base64 = "0.23"
+flate2 = "1"
+quick-xml = "0.42"
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 tokio-stream = "0.1"
 regex = "1"

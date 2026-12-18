@@ -4143,6 +4143,7 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "cpal",
+ "flate2",
  "getrandom 0.4.4",
  "keyring",
  "libc",
@@ -4153,9 +4154,11 @@ dependencies = [
  "pob-engine",
  "pobredux-plugin-api",
  "pobredux-plugin-atlas",
+ "pobredux-plugin-external-builds",
  "pobredux-plugin-loot-filter",
  "ptts",
  "qrcode",
+ "quick-xml 0.42.0",
  "regex",
  "reqwest",
  "rmcp",
@@ -4217,6 +4220,15 @@ name = "pobredux-plugin-atlas"
 version = "0.9.36"
 dependencies = [
  "pobredux-plugin-api",
+ "serde_json",
+]
+
+[[package]]
+name = "pobredux-plugin-external-builds"
+version = "0.9.36"
+dependencies = [
+ "pobredux-plugin-api",
+ "regex",
  "serde_json",
 ]
 

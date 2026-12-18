@@ -264,7 +264,8 @@ export function lookupSite(turn: Pick<ToolTurn, "name" | "args">): string {
   if (turn.name === "search_wiki") return WIKI[game.current];
   if (turn.name === "search_poedb") return DB[game.current];
   try {
-    return new URL(String((turn.args as { url?: unknown } | null)?.url ?? "")).hostname.replace(/^www\./, "");
+    const args = turn.args as { url?: unknown; source?: unknown } | null;
+    return new URL(String(args?.url ?? args?.source ?? "")).hostname;
   } catch {
     return "";
   }

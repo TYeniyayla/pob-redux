@@ -1395,6 +1395,15 @@ pub(crate) async fn dispatch(
     mut args: JsonObject,
 ) -> Result<(Value, bool), ToolError> {
     let game = ctx.game();
+    if name == "read_build_source" {
+        let source = args.get("source").and_then(Value::as_str).ok_or_else(|| ToolError::Invalid("source is required".into()))?;
+        let page_text = args.get("page_text").and_then(Value::as_str);
+        let out = crate::source_reader::inspect(source, page_text, args.get("variant").and_then(Value::as_str)).await.map_err(|e| ToolError::Failed(crate::source_reader::explain(&e)))?;
+        let offset = args.get("offset").and_then(Value::as_u64).unwrap_or(0).min(usize::MAX as u64) as usize;
+        let out = crate::source_reader::part(out, offset, args.get("find").and_then(Value::as_str));
+        ctx.calls.fetch_add(1, Ordering::Relaxed);
+        return Ok((out, false));
+    }
     if !defs(game).iter().any(|d| d.name == name) && defs(game.other()).iter().any(|d| d.name == name) {
         return Err(ToolError::Failed(format!(
             "{name} is a {} tool, and the app is in {} now. List the tools again.",
@@ -2533,7 +2542,7 @@ mod tests {
     #[test]
     fn poe1_registry_speaks_poe1() {
         let d = defs(Game::Poe1);
-        assert_eq!(d.len(), 106, "PoE1 tool count changed");
+        assert_eq!(d.len(), 107, "PoE1 tool count changed");
         for (name, _) in POE1_TEXT {
             assert!(d.iter().any(|t| t.name == *name), "POE1_TEXT names {name}, which is not a tool");
         }
@@ -2551,7 +2560,7 @@ mod tests {
     #[test]
     fn registry_is_stable_and_measured() {
         let d = defs(Game::Poe2);
-        assert_eq!(d.len(), 97, "tool count changed");
+        assert_eq!(d.len(), 98, "tool count changed");
 
         let mut names: Vec<&str> = d.iter().map(|t| t.name).collect();
         names.sort_unstable();
@@ -2574,6 +2583,17 @@ mod tests {
         let bytes = serde_json::to_string(&d).unwrap().len();
         println!("tool registry: {} tools, {} bytes serialized (~{} tokens)", d.len(), bytes, bytes / 4);
         assert!(bytes < 68_000, "registry grew to {bytes} bytes; check what was added");
+    }
+
+    #[test]
+    fn source_inspection_uses_the_existing_lookup_approval_gate() {
+        for game in [Game::Poe1, Game::Poe2] {
+            let defs = defs(game);
+            let source = defs.iter().find(|tool| tool.name == "read_build_source").unwrap();
+            assert!(source.read_only && source.open_world && source.idempotent);
+            assert!(!source.destructive);
+            assert!(!defs.iter().any(|tool| tool.name == "source_host_set"));
+        }
     }
 
     #[test]
